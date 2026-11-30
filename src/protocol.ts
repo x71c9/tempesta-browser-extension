@@ -29,6 +29,7 @@ export interface ShowMessage {
   type: "show";
   mode: Mode;
   pageUrl: string;
+  fontSize: number;
 }
 
 // Native host responses, plus `host` when the host cannot be reached

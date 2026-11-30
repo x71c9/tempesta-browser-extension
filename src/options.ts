@@ -1,9 +1,11 @@
-// Options page: current keyboard shortcuts and a link to the browser page
-// where they are changed (extensions cannot change them in Chromium)
+// Options page: current keyboard shortcuts with a link to the browser page
+// where they are changed (extensions cannot change them in Chromium), and the
+// font size of the finder
 
 import { api } from "./api.ts";
 import css from "./options.css";
 import { COMMANDS } from "./protocol.ts";
+import { type FontSize, loadSettings, saveSettings } from "./settings.ts";
 
 const CHROMIUM_SHORTCUTS = "chrome://extensions/shortcuts";
 const REPOSITORY_URL = "https://github.com/x71c9/tempesta-browser-extension";
@@ -24,6 +26,26 @@ heading.textContent = "Keyboard shortcuts";
 const table = document.createElement("table");
 const button = document.createElement("button");
 button.textContent = "Change shortcuts";
+const fontHeading = document.createElement("h2");
+fontHeading.textContent = "Font size";
+const fontChoices = document.createElement("fieldset");
+const FONT_SIZES: [FontSize, string][] = [
+  [14, "14px"],
+  [16, "16px, every text of the finder (pixel fonts such as Mx437)"],
+];
+const fontInputs = FONT_SIZES.map(([size, text]) => {
+  const label = document.createElement("label");
+  const input = document.createElement("input");
+  input.type = "radio";
+  input.name = "font-size";
+  input.value = String(size);
+  input.addEventListener("change", () => {
+    void saveSettings({ fontSize: size });
+  });
+  label.append(input, ` ${text}`);
+  fontChoices.append(label);
+  return input;
+});
 const footer = document.createElement("footer");
 const repository = document.createElement("a");
 repository.href = REPOSITORY_URL;
@@ -34,7 +56,15 @@ star.className = "star";
 star.textContent = "★";
 repository.append(star, " Star tempesta-browser-extension on GitHub");
 footer.append(repository);
-main.append(title, heading, table, button, footer);
+main.append(
+  title,
+  heading,
+  table,
+  button,
+  fontHeading,
+  fontChoices,
+  footer,
+);
 document.body.append(main);
 
 async function render(): Promise<void> {
@@ -81,3 +111,8 @@ document.addEventListener("visibilitychange", () => {
 });
 
 void render();
+void loadSettings().then(({ fontSize }) => {
+  for (const input of fontInputs) {
+    input.checked = input.value === String(fontSize);
+  }
+});

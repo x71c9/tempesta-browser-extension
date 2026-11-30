@@ -13,6 +13,7 @@ import { rank, type Result } from "./fuzzy.ts";
 export interface FinderOptions {
   mode: Mode;
   pageUrl: string;
+  fontSize: number;
   send(request: Request): Promise<Response>;
   close(): void;
 }
@@ -35,6 +36,7 @@ export function createFinder(
   options: FinderOptions,
 ): void {
   const { mode, pageUrl, send, close } = options;
+  container.classList.toggle("large", options.fontSize === 16);
 
   const input = element("input", "input");
   input.type = "text";

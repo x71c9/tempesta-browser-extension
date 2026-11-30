@@ -25,6 +25,17 @@
   color: var(--fg);
 }
 
+/* Every text at 16px, for pixel fonts */
+.backdrop.large {
+  font-size: 16px;
+}
+
+.large .count,
+.large .status,
+.large .box .hint {
+  font-size: inherit;
+}
+
 .panel {
   display: flex;
   flex-direction: column;
