@@ -7,7 +7,7 @@ const bookmarks: Bookmark[] = [
   { path: "assist/gitlab", url: "https://gitlab.example.com/", tags: [] },
   { path: "dev/github", url: "https://github.com/x71c9", tags: [] },
   { path: "dev/graph-host", url: "https://graphs.local/", tags: [] },
-  { path: "search/duck", url: "https://duckduckgo.com/", tags: [] },
+  { path: "search/duck", url: "https://duckduckgo.com/", tags: ["privacy"] },
   { path: "work/repo", url: "https://gitlab.work.com/repo", tags: [] },
 ];
 
@@ -52,4 +52,16 @@ test("matching is case insensitive and reports path positions", () => {
   assert.deepEqual(matchTerm("dev", "Dev/GitHub")?.positions, [0, 1, 2]);
   const [first] = rank(bookmarks, "DUCK", true);
   assert.deepEqual(first?.positions, [7, 8, 9, 10]);
+});
+
+test("urls match only contiguous terms", () => {
+  // g, h and x are scattered in github.com/x71c9
+  assert.deepEqual(paths("ghx"), []);
+  assert.deepEqual(paths("x71"), ["dev/github"]);
+});
+
+test("tags match contiguous terms when urls are searched", () => {
+  assert.deepEqual(paths("privacy"), ["search/duck"]);
+  assert.deepEqual(paths("priv", false), []);
+  assert.deepEqual(paths("pvc"), []);
 });

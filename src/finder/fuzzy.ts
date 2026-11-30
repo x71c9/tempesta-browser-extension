@@ -1,5 +1,6 @@
-// Small fuzzy matcher: every character of a term must appear in order,
-// consecutive characters and word starts score higher
+// Small fuzzy matcher: every character of a term must appear in order in the
+// path, consecutive characters and word starts score higher. URLs and tags
+// only match a term as a whole: scattered characters in long URLs are noise
 
 import type { Bookmark } from "../protocol.ts";
 
@@ -22,8 +23,8 @@ const SCORE_BOUNDARY = 3;
 const PENALTY_GAP = 0.1;
 const MAX_GAP = 10;
 const PENALTY_START = 0.01;
-// URL matches count less than path matches
-const URL_WEIGHT = 0.6;
+// URL and tag matches count less than path matches
+const SECONDARY_WEIGHT = 0.6;
 
 // `term` must be lowercase
 export function matchTerm(term: string, text: string): Match | null {
@@ -44,6 +45,23 @@ export function matchTerm(term: string, text: string): Match | null {
       break;
     }
     if (!best || match.score > best.score) {
+      best = match;
+    }
+  }
+  return best;
+}
+
+// `term` must be lowercase: the term as a whole, best at a word start
+export function matchSubstring(term: string, text: string): Match | null {
+  const lower = text.toLowerCase();
+  let best: Match | null = null;
+  for (
+    let start = lower.indexOf(term);
+    start !== -1;
+    start = lower.indexOf(term, start + 1)
+  ) {
+    const match = matchFrom(term, lower, start);
+    if (match && (!best || match.score > best.score)) {
       best = match;
     }
   }
@@ -81,11 +99,12 @@ function stripScheme(url: string): string {
   return url.replace(/^[a-z]+:\/\/(www\.)?/i, "");
 }
 
-// Space separated terms must all match; an empty query keeps the order
+// Space separated terms must all match; an empty query keeps the order.
+// `matchAll` also matches the terms against URLs and tags
 export function rank(
   bookmarks: Bookmark[],
   query: string,
-  matchUrl: boolean,
+  matchAll: boolean,
 ): Result[] {
   const terms = query.toLowerCase().split(/\s+/).filter(Boolean);
   if (terms.length === 0) {
@@ -93,7 +112,7 @@ export function rank(
   }
   const results: Result[] = [];
   for (const bookmark of bookmarks) {
-    const result = rankBookmark(bookmark, terms, matchUrl);
+    const result = rankBookmark(bookmark, terms, matchAll);
     if (result) {
       results.push(result);
     }
@@ -109,21 +128,27 @@ export function rank(
 function rankBookmark(
   bookmark: Bookmark,
   terms: string[],
-  matchUrl: boolean,
+  matchAll: boolean,
 ): Result | null {
-  const url = matchUrl ? stripScheme(bookmark.url) : "";
+  const others = matchAll
+    ? [stripScheme(bookmark.url), ...bookmark.tags]
+    : [];
   const positions = new Set<number>();
   let score = 0;
   for (const term of terms) {
     const path = matchTerm(term, bookmark.path);
-    const urlScore = matchUrl
-      ? (matchTerm(term, url)?.score ?? null)
-      : null;
-    if (path && (urlScore === null || path.score >= urlScore * URL_WEIGHT)) {
+    let other: number | null = null;
+    for (const text of others) {
+      const match = matchSubstring(term, text);
+      if (match && (other === null || match.score > other)) {
+        other = match.score;
+      }
+    }
+    if (path && (other === null || path.score >= other * SECONDARY_WEIGHT)) {
       score += path.score;
       path.positions.forEach((position) => positions.add(position));
-    } else if (urlScore !== null) {
-      score += urlScore * URL_WEIGHT;
+    } else if (other !== null) {
+      score += other * SECONDARY_WEIGHT;
     } else {
       return null;
     }
