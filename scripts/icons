@@ -1,10 +1,17 @@
 #!/usr/bin/env bash
-# Renders icons/icon.svg into the PNG sizes listed in the manifest.
+# Renders the icons into the PNG sizes listed in the manifest:
+#   icons/icon-16.svg       16 px, drawn on the pixel grid
+#   icons/icon-toolbar.svg  32 px, a bolder star filling the whole square
+#   icons/icon.svg          48 and 128 px, 96x96 artwork with the transparent
+#                           padding of the Chrome Web Store guidelines
 # Requires rsvg-convert (librsvg).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
-for size in 16 32 48 128; do
+rsvg-convert --width 16 --height 16 icons/icon-16.svg --output icons/icon-16.png
+rsvg-convert --width 32 --height 32 icons/icon-toolbar.svg \
+  --output icons/icon-32.png
+for size in 48 128; do
   rsvg-convert --width "$size" --height "$size" icons/icon.svg \
     --output "icons/icon-$size.png"
 done
