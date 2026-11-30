@@ -113,17 +113,25 @@ options page opens when a shortcut is left unassigned (not for installs
 forced by a browser policy, which can happen at every browser start).
 
 Pressing the same shortcut again, `Esc` or a click outside the finder closes
-it; switching to another window leaves it open. On pages that do not allow extensions (browser pages, extension stores,
-the new tab page) the finder opens in a small popup window instead.
+it; switching to another window leaves it open. On pages that do not allow
+extensions (browser pages, extension stores, the new tab page) the finder
+opens in a small popup window instead.
+
+The options page also sets the font size of the finder: 14px, or 16px for
+every text, which suits pixel fonts drawn on a 16px grid (e.g. Mx437). The
+finder uses the monospace font set in the browser settings.
 
 ### Add
 
-The list shows every saved path; typing filters it.
+The bar holds the path and, after a space, the tags of the new bookmark
+(`dev/rust/book rust docs`); the path filters the list of saved paths, and
+each row shows the tags of its bookmark. Setting tags requires `tempesta`
+0.5.0 or later.
 
 | Key / action    | Effect                                                     |
 | --------------- | ---------------------------------------------------------- |
 | `↑` `↓`         | Move the selection                                         |
-| `Tab` / click   | Copy the selected path into the bar                        |
+| `Tab` / click   | Copy the selected path into the bar, keeping the tags      |
 | `Enter`         | After `↑` `↓`: copy the selected path into the bar         |
 |                 | Otherwise: ask to confirm saving at the path in the bar    |
 | `Ctrl+Enter`    | Save at the path in the bar without confirmation           |
@@ -131,12 +139,13 @@ The list shows every saved path; typing filters it.
 In the confirmation, `Enter` saves and `Esc` goes back to the bar. While the
 page is saved (bookmark file, git commit and push) a spinner shows the
 elapsed time. When the path already exists, `Enter` overwrites it (keeping
-its tags) and `Esc` goes back to the bar.
+its tags and adding the new ones) and `Esc` goes back to the bar.
 
 ### Open
 
-Typing filters the bookmarks by path and URL (path matches rank higher);
-space separated terms must all match.
+Typing filters the bookmarks by path, URL and tags; space separated terms
+must all match. A term matches the path fuzzily (its characters in order),
+the URL and the tags only as a whole word part, and path matches rank higher.
 
 | Key / action          | Effect                                    |
 | --------------------- | ----------------------------------------- |
