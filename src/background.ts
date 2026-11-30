@@ -9,6 +9,7 @@ import {
   type Response,
   type ShowMessage,
 } from "./protocol.ts";
+import { loadSettings } from "./settings.ts";
 
 const FALLBACK_WIDTH = 1000;
 const FALLBACK_HEIGHT = 440;
@@ -99,7 +100,13 @@ async function show(mode: Mode, tab?: chrome.tabs.Tab): Promise<void> {
   if (tab?.id === undefined) {
     return;
   }
-  const message: ShowMessage = { type: "show", mode, pageUrl: tab.url ?? "" };
+  const { fontSize } = await loadSettings();
+  const message: ShowMessage = {
+    type: "show",
+    mode,
+    pageUrl: tab.url ?? "",
+    fontSize,
+  };
   try {
     await api.scripting.executeScript({
       target: { tabId: tab.id },
@@ -108,11 +115,15 @@ async function show(mode: Mode, tab?: chrome.tabs.Tab): Promise<void> {
     await api.tabs.sendMessage(tab.id, message);
   } catch {
     // Pages that do not allow scripts (browser pages, stores, new tab)
-    await showFallback(mode, tab);
+    await showFallback(mode, tab, fontSize);
   }
 }
 
-async function showFallback(mode: Mode, tab: chrome.tabs.Tab): Promise<void> {
+async function showFallback(
+  mode: Mode,
+  tab: chrome.tabs.Tab,
+  fontSize: number,
+): Promise<void> {
   const parent = await api.windows.get(tab.windowId);
   const left = (parent.left ?? 0) + ((parent.width ?? 0) - FALLBACK_WIDTH) / 2;
   const top = (parent.top ?? 0) + ((parent.height ?? 0) - FALLBACK_HEIGHT) / 4;
@@ -120,6 +131,7 @@ async function showFallback(mode: Mode, tab: chrome.tabs.Tab): Promise<void> {
     mode,
     tabId: String(tab.id),
     pageUrl: tab.url ?? "",
+    fontSize: String(fontSize),
   });
   const window = await api.windows.create({
     url: api.runtime.getURL(`fallback.html?${params}`),
@@ -145,7 +157,10 @@ async function handle(
         path: message.path,
         url: message.url,
         overwrite: message.overwrite,
+        tags: message.tags,
       });
+    case "version":
+      return native({ action: "version" });
     case "open":
       return open(message.url, message.tabId ?? sender.tab?.id);
   }

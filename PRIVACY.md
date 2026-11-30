@@ -11,4 +11,6 @@ Tempesta (tempesta-browser-extension) collects no data.
   activity related to the bookmark store is the optional `git` synchronization
   configured in `tempesta` itself, towards the remote chosen in its
   configuration.
+- The only data kept in the browser is the font size chosen in the options
+  page (extension storage, on the local machine).
 - No analytics, tracking, advertising or remote code.

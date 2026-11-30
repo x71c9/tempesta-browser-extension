@@ -41,12 +41,12 @@ if (!globalThis.tempestaLoaded) {
     const previousMode = overlay?.mode;
     close();
     if (previousMode !== message.mode) {
-      show(message.mode, message.pageUrl || location.href);
+      show(message.mode, message.pageUrl || location.href, message.fontSize);
     }
   });
 }
 
-function show(mode: Mode, pageUrl: string): void {
+function show(mode: Mode, pageUrl: string, fontSize: number): void {
   // The most recent modal dialog is the only interactive part of the page:
   // modal dialogs and focus traps of the page (e.g. cookie banners) cannot
   // take the focus away from the finder
@@ -84,6 +84,7 @@ function show(mode: Mode, pageUrl: string): void {
   createFinder(backdrop, {
     mode,
     pageUrl,
+    fontSize,
     send: (request: Request) =>
       api.runtime.sendMessage<Request, Response>(request),
     close,

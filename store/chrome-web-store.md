@@ -22,12 +22,12 @@ Save and open bookmarks from the keyboard, with tempesta, the plain-text bookmar
 
 Two shortcuts open a small search bar over the current page:
 
-- Alt+Shift+D saves the current page: typing filters the existing folders, Tab completes the path, Enter saves after a confirmation (Ctrl+Enter skips it).
+- Alt+Shift+D saves the current page: typing filters the existing folders, Tab completes the path, words after the path become tags, Enter saves after a confirmation (Ctrl+Enter skips it).
 - Alt+Shift+O opens a saved bookmark: a few letters of its name or address are enough, Enter opens it in a new tab.
 
 The toolbar icon opens the save bar; its right-click menu offers both actions. Shortcuts can be changed in the browser settings.
 
-Bookmarks are plain text files in ~/.bookmark-store, one per bookmark, optionally synchronized with git, and shared with the tempesta command line. Nothing is stored in the browser and nothing is sent anywhere.
+Bookmarks are plain text files in ~/.bookmark-store, one per bookmark, optionally synchronized with git, and shared with the tempesta command line. The browser keeps only the font size setting, and nothing is sent anywhere.
 
 Setup (Linux and macOS):
 
@@ -49,11 +49,13 @@ Adds the current page to, and opens bookmarks from, the tempesta bookmark store 
 ### Permission justifications
 
 - nativeMessaging:
-  `Reads and writes bookmarks through the tempesta command line program installed on the computer, which owns the bookmark store. The extension has no other storage.`
+  `Reads and writes bookmarks through the tempesta command line program installed on the computer, which owns the bookmark store. The extension keeps no copy of the bookmarks.`
 - activeTab:
   `Shows the finder over the current page and reads its URL, only when a keyboard shortcut, the toolbar icon or its menu is used.`
 - scripting:
   `Injects the finder into the current page after a user action that granted activeTab.`
+- storage:
+  `Keeps the font size of the finder chosen in the options page. No bookmark or browsing data is stored.`
 - contextMenus:
   `Adds "Add this page", "Open a bookmark" and "Keyboard shortcuts" to the toolbar icon menu.`
 

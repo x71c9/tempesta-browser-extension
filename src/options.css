@@ -88,6 +88,29 @@ button:hover {
   border-color: var(--dim);
 }
 
+button + h2 {
+  margin-top: 40px;
+}
+
+fieldset {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+label {
+  cursor: pointer;
+}
+
+input[type="radio"] {
+  margin: 0 6px 0 0;
+  accent-color: var(--add);
+  vertical-align: -2px;
+}
+
 footer {
   margin-top: 48px;
   padding-top: 16px;

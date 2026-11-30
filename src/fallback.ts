@@ -18,6 +18,7 @@ document.body.append(container);
 createFinder(container, {
   mode: params.get("mode") === "add" ? "add" : "open",
   pageUrl: params.get("pageUrl") ?? "",
+  fontSize: Number(params.get("fontSize")),
   // Bookmarks open next to the tab the window was opened from
   send: (request: Request) =>
     api.runtime.sendMessage<Request, Response>(
