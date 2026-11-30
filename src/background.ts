@@ -145,7 +145,10 @@ async function handle(
         path: message.path,
         url: message.url,
         overwrite: message.overwrite,
+        tags: message.tags,
       });
+    case "version":
+      return native({ action: "version" });
     case "open":
       return open(message.url, message.tabId ?? sender.tab?.id);
   }

@@ -14,7 +14,14 @@ export interface Bookmark {
 // Finder -> background
 export type Request =
   | { type: "list" }
-  | { type: "add"; path: string; url: string; overwrite: boolean }
+  | {
+      type: "add";
+      path: string;
+      url: string;
+      overwrite: boolean;
+      tags: string[];
+    }
+  | { type: "version" }
   | { type: "open"; url: string; tabId?: number };
 
 // Background -> content script

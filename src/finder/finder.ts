@@ -1,8 +1,9 @@
 // The rofi-like finder: a bar and the list of bookmarks below it
 //
-// add:  typing filters the paths, arrows move the selection, Enter after the
-//       arrows (or Tab, or a click) copies the selected path into the bar;
-//       Enter on the bar asks to confirm the save, Ctrl+Enter saves at once
+// add:  the bar holds the path and, after a space, the tags; typing filters
+//       the paths, arrows move the selection, Enter after the arrows (or Tab,
+//       or a click) copies the selected path into the bar; Enter on the bar
+//       asks to confirm the save, Ctrl+Enter saves at once
 // open: typing filters paths and URLs, arrows move the selection,
 //       Enter/click opens the bookmark in a new tab
 
@@ -26,6 +27,8 @@ type Stage = "edit" | "confirm" | "overwrite" | "busy";
 const MAX_ROWS = 300;
 const PAGE = 10;
 const HOST_HELP = "run `tempesta native-host install`";
+// Older hosts ignore the tags of the add request
+const TAGS_VERSION = "0.5.0";
 
 export function createFinder(
   container: HTMLElement,
@@ -37,7 +40,7 @@ export function createFinder(
   input.type = "text";
   input.spellcheck = false;
   input.autocomplete = "off";
-  input.placeholder = mode === "add" ? "path/of/the/bookmark" : "search";
+  input.placeholder = mode === "add" ? "path/of/the/bookmark tags…" : "search";
   const count = element("span", "count");
   const bar = element("div", "bar");
   bar.append(element("span", "prompt", mode), input, count);
@@ -63,6 +66,7 @@ export function createFinder(
   let navigated = false;
   let stage: Stage = "edit";
   let stopProgress = (): void => undefined;
+  let hostVersion: string | undefined;
 
   function setStage(next: Stage): void {
     stage = next;
@@ -109,8 +113,15 @@ export function createFinder(
     };
   }
 
+  // add: the path, then the space separated tags
+  function parseBar(): { path: string; tags: string[] } {
+    const [path = "", ...tags] = input.value.trim().split(/\s+/);
+    return { path, tags: [...new Set(tags)] };
+  }
+
   function update(): void {
-    results = rank(bookmarks, input.value, mode === "open");
+    const query = mode === "add" ? parseBar().path : input.value;
+    results = rank(bookmarks, query, mode === "open");
     selected = 0;
     navigated = false;
     count.textContent = `${results.length}/${bookmarks.length}`;
@@ -125,7 +136,11 @@ export function createFinder(
     const rows = results.slice(0, MAX_ROWS).map((result, index) => {
       const row = element("li", "item");
       row.classList.toggle("selected", showsSelection() && index === selected);
-      row.append(highlight(result), element("span", "url", result.bookmark.url));
+      row.append(highlight(result));
+      if (result.bookmark.tags.length > 0) {
+        row.append(element("span", "tags", tagList(result.bookmark.tags)));
+      }
+      row.append(element("span", "url", result.bookmark.url));
       // Keep the focus in the bar
       row.addEventListener("mousedown", (event) => event.preventDefault());
       row.addEventListener("click", () => {
@@ -162,13 +177,13 @@ export function createFinder(
     row?.scrollIntoView({ block: "nearest" });
   }
 
-  // add: copy the selected path into the bar
+  // add: copy the selected path into the bar, keeping the typed tags
   function complete(): void {
     const result = results[selected];
     if (!result) {
       return;
     }
-    input.value = result.bookmark.path;
+    input.value = [result.bookmark.path, ...parseBar().tags].join(" ");
     defaultStatus();
     update();
     input.focus();
@@ -177,7 +192,7 @@ export function createFinder(
   // The footer shows Esc on the left and the Enter action on the right;
   // without an action it stays empty, for the progress of the save
   function showDialog(title: string, action?: string): void {
-    const path = input.value.trim();
+    const { path, tags } = parseBar();
     const box = element("div", "box");
     const footer = element("div", "hint");
     if (action) {
@@ -189,9 +204,11 @@ export function createFinder(
     box.append(
       element("div", "title", title),
       element("div", "target", path),
-      element("div", "url", pageUrl),
-      footer,
     );
+    if (tags.length > 0) {
+      box.append(element("div", "tags", tagList(tags)));
+    }
+    box.append(element("div", "url", pageUrl), footer);
     dialog.replaceChildren(box);
     dialog.classList.add("open");
   }
@@ -205,7 +222,7 @@ export function createFinder(
 
   // add: Enter on the bar
   function confirmSave(): void {
-    if (!input.value.trim()) {
+    if (!parseBar().path) {
       setStatus("type a path", "warn");
       return;
     }
@@ -214,7 +231,7 @@ export function createFinder(
   }
 
   async function save(overwrite: boolean): Promise<void> {
-    const path = input.value.trim();
+    const { path, tags } = parseBar();
     if (!path) {
       setStatus("type a path", "warn");
       return;
@@ -225,11 +242,20 @@ export function createFinder(
     if (hint) {
       showProgress(hint, "saving…");
     }
+    if (tags.length > 0) {
+      const message = await checkTagsSupport();
+      if (message) {
+        hideDialog();
+        setStatus(message, "error");
+        return;
+      }
+    }
     const response = await request({
       type: "add",
       path,
       url: pageUrl,
       overwrite,
+      tags,
     });
     if (response.ok) {
       close();
@@ -260,6 +286,23 @@ export function createFinder(
     } else {
       showError(response.code, response.message);
     }
+  }
+
+  // An error message when the host is too old to save tags
+  async function checkTagsSupport(): Promise<string | undefined> {
+    if (hostVersion === undefined) {
+      const response = await request({ type: "version" });
+      if (!response.ok) {
+        return response.code === "exists"
+          ? "unexpected response"
+          : response.message;
+      }
+      hostVersion = response.version ?? "0.0.0";
+    }
+    if (compareVersions(hostVersion, TAGS_VERSION) < 0) {
+      return `tags require tempesta ${TAGS_VERSION} or later (found ${hostVersion})`;
+    }
+    return undefined;
   }
 
   function request(message: Request): Promise<Response> {
@@ -390,6 +433,23 @@ export function createFinder(
       showError(response.code, response.message);
     }
   });
+}
+
+function tagList(tags: string[]): string {
+  return tags.map((tag) => `#${tag}`).join(" ");
+}
+
+// Numeric comparison of dotted versions, e.g. 0.10.0 > 0.9.1
+export function compareVersions(a: string, b: string): number {
+  const left = a.split(".").map(Number);
+  const right = b.split(".").map(Number);
+  for (let i = 0; i < Math.max(left.length, right.length); i++) {
+    const difference = (left[i] ?? 0) - (right[i] ?? 0);
+    if (difference !== 0) {
+      return difference;
+    }
+  }
+  return 0;
 }
 
 // A key and what it does, e.g. "Enter save"

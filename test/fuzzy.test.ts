@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { matchTerm, rank } from "../src/finder/fuzzy.ts";
+import { compareVersions } from "../src/finder/finder.ts";
 import type { Bookmark } from "../src/protocol.ts";
 
 const bookmarks: Bookmark[] = [
@@ -64,4 +65,10 @@ test("tags match contiguous terms when urls are searched", () => {
   assert.deepEqual(paths("privacy"), ["search/duck"]);
   assert.deepEqual(paths("priv", false), []);
   assert.deepEqual(paths("pvc"), []);
+});
+
+test("versions compare numerically", () => {
+  assert.ok(compareVersions("0.10.0", "0.9.1") > 0);
+  assert.ok(compareVersions("0.4.5", "0.5.0") < 0);
+  assert.equal(compareVersions("0.5.0", "0.5.0"), 0);
 });

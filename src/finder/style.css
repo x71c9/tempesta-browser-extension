@@ -8,6 +8,7 @@
   --add: #e06c75;
   --open: #98c379;
   --match: #f0c674;
+  --tag: #81a2be;
   --warn: #f0c674;
   --error: #cc6666;
 
@@ -115,6 +116,14 @@
   font-weight: bold;
 }
 
+.tags {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--tag);
+}
+
 .url {
   flex: 1 1 0;
   min-width: 0;
@@ -219,7 +228,8 @@
   font-weight: bold;
 }
 
-.box .target {
+.box .target,
+.box .tags {
   overflow-wrap: anywhere;
 }
 
